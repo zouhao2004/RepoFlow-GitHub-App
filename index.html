@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="zouhao2004">
+  <meta name="description" content="RepoFlow - GitHub 仓库与文件管理工作台。作者：zouhao2004。">
+  <title>RepoFlow · GitHub 仓库文件管理器</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-soft: #f8faf9;
+      --ink: #16231e;
+      --muted: #6b7973;
+      --line: #e2e9e5;
+      --sidebar: #101915;
+      --sidebar-soft: #19241f;
+      --sidebar-text: #e8f0eb;
+      --green: #238636;
+      --green-dark: #1a6f2c;
+      --green-soft: #e9f6ec;
+      --lime: #b7ef78;
+      --blue-soft: #eaf2ff;
+      --blue: #316dca;
+      --red: #c93c37;
+      --red-soft: #fff0ef;
+      --amber: #9a6700;
+      --amber-soft: #fff7df;
+      --shadow-sm: 0 1px 2px rgba(16, 25, 21, .05), 0 3px 12px rgba(16, 25, 21, .04);
+      --shadow-lg: 0 24px 70px rgba(10, 30, 20, .16);
+      --radius: 14px;
+      --font: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { font-family: var(--font); color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; }
+    button, input, textarea, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .55; }
+    a { color: inherit; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid rgba(35, 134, 54, .24); outline-offset: 2px; }
+    .icon { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .icon-lg { width: 23px; height: 23px; }
+    .muted { color: var(--muted); }
+    .mono { font-family: var(--mono); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+    .btn {
+      min-height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 13px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: var(--surface); color: var(--ink); font-weight: 600; font-size: 13px;
+      transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+      text-decoration: none; white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-soft); border-color: #cbd7d0; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary { background: var(--green); color: #fff; border-color: var(--green); box-shadow: 0 2px 5px rgba(35,134,54,.16); }
+    .btn-primary:hover:not(:disabled) { background: var(--green-dark); border-color: var(--green-dark); }
+    .btn-dark { background: var(--sidebar); color: #fff; border-color: var(--sidebar); }
+    .btn-dark:hover:not(:disabled) { background: #24352c; border-color: #24352c; }
+    .btn-danger { color: var(--red); background: #fff; border-color: #efcfcc; }
+    .btn-danger:hover:not(:disabled) { background: var(--red-soft); border-color: #e5b5b1; }
+    .btn-ghost { background: transparent; border-color: transparent; }
+    .btn-ghost:hover:not(:disabled) { background: #edf2ef; border-color: transparent; }
+    .btn.active { background: var(--green-soft); border-color: #bfe3c8; color: var(--green-dark); }
+    .btn-icon { width: 38px; padding: 0; }
+    .btn-sm { min-height: 32px; padding: 5px 9px; font-size: 12px; }
+    .btn-lg { min-height: 46px; border-radius: 11px; padding: 11px 18px; font-size: 14px; }
+    .btn-block { width: 100%; }
+    .btn .spinner { width: 15px; height: 15px; }
+
+    .field { display: grid; gap: 7px; }
+    .field label, .field-label { font-size: 13px; font-weight: 650; color: #2d3d35; }
+    .field-hint { margin: 0; font-size: 12px; line-height: 1.55; color: var(--muted); }
+    .input, .textarea, .select {
+      width: 100%; border: 1px solid #d8e1dc; border-radius: 9px; background: #fff;
+      color: var(--ink); padding: 10px 12px; font-size: 14px; transition: border .16s, box-shadow .16s;
+    }
+    .input { min-height: 42px; }
+    .input:focus, .textarea:focus, .select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(35,134,54,.1); outline: none; }
+    .input::placeholder, .textarea::placeholder { color: #9aa7a0; }
+    .input-wrap { position: relative; }
+    .input-wrap .input { padding-right: 44px; }
+    .input-action { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--muted); width: 36px; height: 36px; display: grid; place-items: center; border-radius: 7px; }
+    .input-action:hover { background: #eef3f0; color: var(--ink); }
+    .checkbox-row { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-soft); }
+    .checkbox-row input { width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--green); }
+    .checkbox-row label { font-size: 13px; font-weight: 600; line-height: 1.45; }
+    .checkbox-row small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+    /* 登录视图 */
+    .auth-view { min-height: 100vh; display: grid; grid-template-columns: minmax(420px, .95fr) minmax(520px, 1.05fr); background: #fff; }
+    .auth-visual { position: relative; overflow: hidden; padding: 48px 56px; color: var(--sidebar-text); background: var(--sidebar); display: flex; flex-direction: column; }
+    .auth-visual::before { content: ""; position: absolute; inset: 0; opacity: .11; background-image: linear-gradient(rgba(183,239,120,.32) 1px, transparent 1px), linear-gradient(90deg, rgba(183,239,120,.32) 1px, transparent 1px); background-size: 42px 42px; mask-image: linear-gradient(to bottom, #000, transparent 88%); }
+    .auth-visual::after { content: ""; position: absolute; width: 460px; height: 460px; border-radius: 50%; right: -190px; bottom: -140px; background: radial-gradient(circle, rgba(94,198,114,.28), transparent 68%); }
+    .brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 760; letter-spacing: -.4px; }
+    .brand-mark { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; color: var(--sidebar); background: var(--lime); box-shadow: 0 6px 20px rgba(183,239,120,.12); }
+    .brand-mark .icon { width: 23px; height: 23px; stroke-width: 2; }
+    .brand small { display: block; color: #92a39a; font-size: 10px; font-weight: 650; letter-spacing: 1.7px; margin-top: 2px; }
+    .auth-copy { position: relative; z-index: 1; margin: auto 0; max-width: 520px; padding: 70px 0 45px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--lime); margin-bottom: 20px; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: currentColor; }
+    .auth-copy h1 { font-size: clamp(34px, 4vw, 54px); line-height: 1.14; letter-spacing: -2px; margin: 0 0 22px; font-weight: 730; }
+    .auth-copy > p { color: #a9b9b0; font-size: 16px; line-height: 1.8; max-width: 450px; margin: 0; }
+    .feature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 35px; }
+    .feature-item { border: 1px solid rgba(224,242,231,.1); background: rgba(255,255,255,.035); border-radius: 12px; padding: 15px; display: flex; align-items: center; gap: 11px; color: #d6e2da; font-size: 13px; }
+    .feature-item .icon { color: var(--lime); }
+    .code-card { position: relative; z-index: 1; padding: 17px 19px; border: 1px solid rgba(224,242,231,.1); border-radius: 12px; background: rgba(0,0,0,.17); font: 12px/1.8 var(--mono); color: #93a79a; }
+    .code-dots { display: flex; gap: 5px; margin-bottom: 8px; }
+    .code-dots i { width: 6px; height: 6px; border-radius: 50%; background: #41534a; }
+    .code-line .key { color: #b7ef78; }
+    .code-line .value { color: #d6e2da; }
+    .auth-form-side { display: grid; place-items: center; padding: 48px 36px; background: radial-gradient(circle at 100% 0, #f0f8f2, transparent 34%), #fff; }
+    .login-card { width: min(100%, 455px); }
+    .login-mobile-brand { display: none; }
+    .login-card h2 { font-size: 30px; letter-spacing: -1px; margin: 0 0 9px; }
+    .login-card > p { color: var(--muted); line-height: 1.65; margin: 0 0 30px; font-size: 14px; }
+    .login-form { display: grid; gap: 18px; }
+    .token-guide { padding: 14px 15px; border: 1px solid #dfe9e2; border-radius: 11px; background: #f7faf8; font-size: 12px; line-height: 1.65; color: #54655c; }
+    .token-guide strong { color: #293a31; }
+    .token-guide a { color: var(--green-dark); font-weight: 650; text-underline-offset: 3px; }
+    .security-note { display: flex; gap: 10px; align-items: flex-start; color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 19px; }
+    .security-note .icon { color: var(--green); margin-top: 1px; }
+    .login-error { padding: 11px 13px; border-radius: 9px; background: var(--red-soft); color: #a6312d; font-size: 13px; line-height: 1.5; border: 1px solid #f1d3d0; }
+    .login-footer { margin-top: 34px; padding-top: 19px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; color: #89968f; font-size: 11px; }
+
+    /* 应用布局 */
+    .app-view { height: 100vh; display: grid; grid-template-columns: 278px minmax(0, 1fr); overflow: hidden; }
+    .sidebar { min-width: 0; background: var(--sidebar); color: var(--sidebar-text); display: flex; flex-direction: column; z-index: 40; }
+    .sidebar-head { height: 76px; padding: 19px 21px; display: flex; align-items: center; border-bottom: 1px solid rgba(255,255,255,.065); }
+    .sidebar .brand { font-size: 18px; }
+    .sidebar .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+    .sidebar .brand-mark .icon { width: 20px; height: 20px; }
+    .sidebar-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 13px 10px; }
+    .sidebar-actions { display: flex; gap: 8px; margin: 0 4px 16px; }
+    .sidebar-actions .btn-primary { flex: 1; box-shadow: none; }
+    .sidebar-actions .btn { min-height: 36px; }
+    .sidebar-actions .btn-icon { color: #b8c7be; background: var(--sidebar-soft); border-color: rgba(255,255,255,.07); }
+    .repo-search { position: relative; margin: 0 4px 14px; }
+    .repo-search .icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; color: #7f9187; }
+    .repo-search input { width: 100%; height: 36px; padding: 7px 10px 7px 35px; border-radius: 8px; border: 1px solid rgba(255,255,255,.08); background: var(--sidebar-soft); color: #dfe9e3; font-size: 12px; outline: none; }
+    .repo-search input:focus { border-color: #527c60; box-shadow: 0 0 0 3px rgba(183,239,120,.06); }
+    .repo-search input::placeholder { color: #71837a; }
+    .section-label { display: flex; align-items: center; justify-content: space-between; margin: 0 8px 8px; color: #7f9187; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+    .section-label span:last-child { letter-spacing: 0; font-family: var(--mono); }
+    .repo-list { flex: 1; min-height: 0; overflow: auto; padding: 0 1px 12px; scrollbar-width: thin; scrollbar-color: #35463d transparent; }
+    .repo-item { width: 100%; display: flex; align-items: flex-start; gap: 10px; text-align: left; padding: 11px 10px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #adbbb3; margin-bottom: 3px; transition: .15s; }
+    .repo-item:hover { background: rgba(255,255,255,.045); color: #e5eee8; }
+    .repo-item.active { background: #22352a; border-color: rgba(183,239,120,.12); color: #f0f7f2; }
+    .repo-item > .icon { width: 16px; height: 16px; margin-top: 2px; color: #7f9187; }
+    .repo-item.active > .icon { color: var(--lime); }
+    .repo-item-text { min-width: 0; flex: 1; }
+    .repo-item-name { display: block; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .repo-item-owner { display: block; color: #71837a; font-size: 10px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .repo-item.active .repo-item-owner { color: #90a79a; }
+    .repo-empty { text-align: center; color: #708179; font-size: 12px; line-height: 1.7; padding: 28px 12px; }
+    .sidebar-foot { padding: 13px; border-top: 1px solid rgba(255,255,255,.065); }
+    .user-card { display: flex; align-items: center; gap: 10px; padding: 8px; }
+    .avatar { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: #2a3e32; color: var(--lime); font-size: 12px; font-weight: 750; text-transform: uppercase; }
+    .user-meta { flex: 1; min-width: 0; }
+    .user-meta strong { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-meta span { display: flex; align-items: center; gap: 5px; font-size: 10px; color: #7f9187; margin-top: 3px; }
+    .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #66c77a; box-shadow: 0 0 0 2px rgba(102,199,122,.1); }
+    .logout-btn { color: #7f9187; border-color: transparent; background: transparent; }
+    .logout-btn:hover { color: #e6efe9 !important; background: rgba(255,255,255,.05) !important; }
+    .signature { margin: 6px 8px 1px; color: #53655b; font-size: 9px; letter-spacing: .2px; }
+
+    .main-shell { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    .topbar { height: 64px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 30px; background: rgba(255,255,255,.9); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px); }
+    .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .topbar-title { font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar-crumb { color: #9aa69f; font-size: 12px; white-space: nowrap; }
+    .api-status { display: inline-flex; align-items: center; gap: 7px; color: #63736b; font-size: 11px; }
+    .api-status .online-dot { background: var(--green); }
+    .mobile-menu { display: none; }
+    .workspace { flex: 1; min-height: 0; overflow: auto; padding: 27px 30px 38px; }
+    .workspace-inner { width: min(100%, 1240px); margin: 0 auto; }
+
+    .welcome { min-height: calc(100vh - 170px); display: grid; place-items: center; }
+    .welcome-card { max-width: 610px; text-align: center; padding: 40px; }
+    .welcome-illustration { width: 88px; height: 88px; margin: 0 auto 23px; border-radius: 25px; display: grid; place-items: center; color: var(--green); background: var(--green-soft); border: 1px solid #d9ecde; transform: rotate(-3deg); }
+    .welcome-illustration .icon { width: 42px; height: 42px; stroke-width: 1.35; }
+    .welcome h1 { font-size: 28px; letter-spacing: -.8px; margin: 0 0 11px; }
+    .welcome p { color: var(--muted); font-size: 14px; line-height: 1.75; margin: 0 auto 25px; max-width: 480px; }
+    .welcome-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 30px; text-align: left; }
+    .welcome-step { padding: 15px; border: 1px solid var(--line); background: #fff; border-radius: 11px; }
+    .welcome-step b { display: block; font: 700 11px var(--mono); color: var(--green); margin-bottom: 7px; }
+    .welcome-step span { font-size: 12px; line-height: 1.5; color: #5e6d65; }
+
+    .repo-hero { display: flex; align-items: center; gap: 15px; margin-bottom: 23px; }
+    .repo-hero-icon { width: 48px; height: 48px; border: 1px solid #dce7df; background: #fff; border-radius: 13px; display: grid; place-items: center; color: var(--green); box-shadow: var(--shadow-sm); }
+    .repo-heading { flex: 1; min-width: 0; }
+    .repo-heading-line { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .repo-heading h1 { margin: 0; font-size: 23px; letter-spacing: -.55px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .repo-heading p { margin: 5px 0 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .repo-hero-actions { display: flex; align-items: center; gap: 8px; }
+    .badge { display: inline-flex; align-items: center; gap: 5px; width: fit-content; border-radius: 999px; padding: 4px 8px; background: #eef3f0; color: #5b6c63; font-size: 10px; font-weight: 650; white-space: nowrap; }
+    .badge .icon { width: 12px; height: 12px; }
+    .badge-private { background: var(--amber-soft); color: var(--amber); }
+    .badge-branch { background: var(--blue-soft); color: var(--blue); font-family: var(--mono); }
+
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+    .browser-toolbar { min-height: 65px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 15px; border-bottom: 1px solid var(--line); }
+    .breadcrumbs { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .breadcrumb { border: 0; background: transparent; padding: 5px 6px; border-radius: 6px; color: #617168; font-size: 12px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .breadcrumb:hover { background: #eff4f1; color: var(--green-dark); }
+    .breadcrumb.current { color: var(--ink); font-weight: 650; }
+    .breadcrumb-sep { color: #b0bbb5; font-size: 12px; }
+    .toolbar-actions { display: flex; align-items: center; gap: 8px; }
+    .drop-zone { min-height: 390px; transition: background .16s, box-shadow .16s; }
+    .drop-zone.dragging { background: #f0faf2; box-shadow: inset 0 0 0 2px var(--green); }
+    .file-head, .file-row { display: grid; grid-template-columns: minmax(250px, 1fr) 110px 150px 40px; gap: 12px; align-items: center; }
+    .file-head { min-height: 39px; padding: 7px 18px; background: #fafcfb; color: #87948d; font-size: 10px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+    .file-row { width: 100%; min-height: 53px; padding: 8px 18px; border: 0; border-bottom: 1px solid #edf1ee; background: #fff; text-align: left; color: inherit; transition: background .13s; }
+    .file-row:last-child { border-bottom: 0; }
+    .file-row:hover { background: #f8fbf9; }
+    .file-name-cell { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .file-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 auto; color: #5e7467; background: #f0f4f1; }
+    .file-icon.dir { color: #9a720a; background: #fff6dc; }
+    .file-icon .icon { width: 16px; height: 16px; }
+    .file-name { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-meta { color: #7a8880; font: 11px var(--mono); }
+    .file-row-action { color: #87948d; opacity: 0; }
+    .file-row:hover .file-row-action { opacity: 1; }
+    .empty-state { min-height: 340px; padding: 55px 25px; display: grid; place-items: center; text-align: center; }
+    .empty-state-icon { width: 62px; height: 62px; margin: 0 auto 16px; display: grid; place-items: center; border-radius: 18px; background: #f0f5f2; color: #6e8277; }
+    .empty-state-icon .icon { width: 29px; height: 29px; }
+    .empty-state h3 { font-size: 16px; margin: 0 0 8px; }
+    .empty-state p { max-width: 380px; margin: 0 auto 18px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+    .drop-hint { padding: 11px 18px; border-top: 1px dashed #dce5df; background: #fbfcfb; color: #8a9790; font-size: 10px; text-align: center; }
+
+    /* 编辑器 */
+    .editor-panel { overflow: hidden; }
+    .editor-top { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+    .editor-path-wrap { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; }
+    .editor-path-wrap > .icon { color: var(--muted); }
+    .editor-path { min-width: 0; flex: 1; font-family: var(--mono); font-size: 12px; min-height: 37px; padding: 8px 10px; }
+    .save-state { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .save-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #a7b3ac; }
+    .save-state.dirty { color: var(--amber); }
+    .save-state.dirty::before { background: #d29922; }
+    .commit-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #fafcfb; border-bottom: 1px solid var(--line); }
+    .commit-input { flex: 1; min-width: 0; min-height: 38px; font-size: 12px; }
+    .editor-wrap { position: relative; background: #fff; }
+    .code-editor { display: block; width: 100%; height: calc(100vh - 350px); min-height: 390px; resize: vertical; padding: 20px 22px; border: 0; outline: none; background: #fff; color: #24352c; font: 13px/1.75 var(--mono); tab-size: 2; caret-color: var(--green); }
+    .code-editor::selection { background: #dff1e3; }
+    .editor-footer { min-height: 47px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; background: #fafcfb; border-top: 1px solid var(--line); }
+    .editor-stats { display: flex; align-items: center; gap: 15px; color: #829088; font: 10px var(--mono); }
+    .editor-actions { display: flex; gap: 7px; }
+
+    /* 仓库标签、README 与详情 */
+    .repo-tabs { display: flex; align-items: center; gap: 7px; overflow-x: auto; margin: 0 0 18px; scrollbar-width: none; }
+    .repo-tabs::-webkit-scrollbar { display: none; }
+    .repo-tab { flex: 0 0 auto; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 13px; display: inline-flex; align-items: center; gap: 8px; color: #5f7067; font-size: 12px; font-weight: 650; transition: .15s; }
+    .repo-tab:hover { background: var(--surface-soft); border-color: #cbd7d0; }
+    .repo-tab.active { background: var(--sidebar); color: #fff; border-color: var(--sidebar); }
+    .repo-tab .icon { width: 15px; height: 15px; }
+    .details-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 18px; }
+    .stat-card { border: 1px solid var(--line); background: var(--surface-soft); border-radius: 12px; padding: 14px; min-width: 0; }
+    .stat-label { color: #7a8880; font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 8px; }
+    .stat-value { color: var(--ink); font: 650 17px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-sub { margin-top: 4px; color: var(--muted); font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .details-form { display: grid; gap: 16px; padding: 0 18px 18px; }
+    .details-hint { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .readme-source { margin: 0; padding: 26px 30px; background: #fff; color: #24352c; font: 12px/1.75 var(--mono); overflow: auto; min-height: 360px; }
+    .markdown-body { max-width: 920px; margin: 0 auto; padding: 26px 30px; line-height: 1.75; color: #28382f; overflow-wrap: anywhere; }
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 { line-height: 1.3; margin: 22px 0 12px; letter-spacing: -.3px; }
+    .markdown-body h1 { font-size: 28px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+    .markdown-body h2 { font-size: 22px; border-bottom: 1px solid #edf1ee; padding-bottom: 8px; }
+    .markdown-body h3 { font-size: 17px; }
+    .markdown-body p { margin: 11px 0; }
+    .markdown-body ul, .markdown-body ol { padding-left: 22px; margin: 10px 0; }
+    .markdown-body li { margin: 5px 0; }
+    .markdown-body blockquote { margin: 14px 0; padding: 8px 14px; border-left: 3px solid var(--green); background: var(--green-soft); color: #52655b; border-radius: 0 10px 10px 0; }
+    .markdown-body pre { margin: 14px 0; padding: 15px; border-radius: 10px; background: var(--sidebar); color: #e8f0eb; overflow: auto; }
+    .markdown-body code { font: 12px/1.6 var(--mono); background: #f0f4f1; border-radius: 4px; padding: 2px 5px; }
+    .markdown-body pre code { background: transparent; padding: 0; }
+    .markdown-body a { color: var(--blue); font-weight: 600; }
+    .markdown-body img { max-width: 100%; border-radius: 8px; margin: 10px 0; }
+    .markdown-body hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0; }
+
+    /* 弹窗与反馈 */
+    dialog { width: min(92vw, 500px); border: 1px solid var(--line); border-radius: 16px; padding: 0; background: #fff; color: var(--ink); box-shadow: var(--shadow-lg); }
+    dialog::backdrop { background: rgba(9, 19, 14, .5); backdrop-filter: blur(4px); }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding: 21px 22px 16px; border-bottom: 1px solid var(--line); }
+    .dialog-title { display: flex; gap: 12px; align-items: center; }
+    .dialog-title-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--green); background: var(--green-soft); }
+    .dialog-head h2 { margin: 0 0 4px; font-size: 17px; }
+    .dialog-head p { margin: 0; color: var(--muted); font-size: 11px; }
+    .dialog-body { display: grid; gap: 16px; padding: 20px 22px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; padding: 15px 22px; border-top: 1px solid var(--line); background: #fafcfb; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .upload-summary { display: flex; align-items: center; justify-content: space-between; gap: 15px; color: var(--muted); font-size: 12px; }
+    .progress-track { height: 7px; background: #edf2ef; border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0; border-radius: inherit; background: var(--green); transition: width .22s ease; }
+    .upload-current { padding: 10px 12px; background: #f7faf8; border-radius: 8px; font: 11px var(--mono); color: #5e6f65; word-break: break-all; }
+    .upload-log { max-height: 150px; overflow: auto; display: grid; gap: 7px; font-size: 11px; }
+    .upload-log-item { display: flex; gap: 7px; align-items: flex-start; line-height: 1.5; }
+    .upload-log-item.success { color: var(--green-dark); }
+    .upload-log-item.error { color: var(--red); }
+    .toast-container { position: fixed; z-index: 1000; right: 22px; bottom: 22px; display: grid; gap: 10px; width: min(390px, calc(100vw - 32px)); pointer-events: none; }
+    .toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 11px; padding: 13px 14px; border-radius: 11px; background: #fff; border: 1px solid var(--line); box-shadow: 0 12px 35px rgba(19,35,26,.14); animation: toastIn .22s ease-out; }
+    .toast .icon { margin-top: 1px; }
+    .toast.success .icon { color: var(--green); }
+    .toast.error .icon { color: var(--red); }
+    .toast.info .icon { color: var(--blue); }
+    .toast-text { flex: 1; font-size: 12px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+    .toast-close { border: 0; background: transparent; color: #8a9690; padding: 0; }
+    .toast-close .icon { width: 15px; height: 15px; }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-row { min-height: 260px; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+    .loading-row > div { display: grid; justify-items: center; gap: 11px; }
+    .loading-row .spinner { color: var(--green); width: 23px; height: 23px; }
+    .top-progress { position: fixed; z-index: 100; left: 0; top: 0; height: 3px; width: 35%; background: var(--green); box-shadow: 0 0 10px rgba(35,134,54,.4); animation: progressSlide 1.2s ease-in-out infinite; }
+    @keyframes progressSlide { from { transform: translateX(-110%); } to { transform: translateX(400%); } }
+    .sidebar-backdrop { display: none; }
+
+    @media (max-width: 1050px) {
+      .details-grid { grid-template-columns: repeat(2, 1fr); }
+      .auth-view { grid-template-columns: minmax(370px, .85fr) minmax(480px, 1.15fr); }
+      .auth-visual { padding: 38px; }
+      .auth-copy h1 { font-size: 39px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .feature-item:nth-child(n+3) { display: none; }
+      .file-head, .file-row { grid-template-columns: minmax(220px, 1fr) 90px 40px; }
+      .file-head > :nth-child(3), .file-row > :nth-child(3) { display: none; }
+    }
+    @media (max-width: 850px) {
+      .auth-view { display: block; background: #f7faf8; }
+      .auth-visual { display: none; }
+      .auth-form-side { min-height: 100vh; padding: 35px 24px; }
+      .login-mobile-brand { display: flex; margin-bottom: 45px; color: var(--ink); }
+      .login-mobile-brand small { color: var(--muted); }
+      .app-view { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 278px; transform: translateX(-102%); transition: transform .22s ease; box-shadow: 20px 0 60px rgba(0,0,0,.22); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop { display: block; position: fixed; z-index: 35; inset: 0; border: 0; background: rgba(8,18,12,.45); }
+      .mobile-menu { display: inline-flex; }
+      .topbar { padding: 0 18px; }
+      .workspace { padding: 22px 18px 30px; }
+      .code-editor { height: calc(100vh - 340px); }
+    }
+    @media (max-width: 580px) {
+      .topbar-crumb, .api-status { display: none; }
+      .workspace { padding: 18px 12px 25px; }
+      .repo-hero { align-items: flex-start; gap: 11px; }
+      .repo-hero-icon { width: 40px; height: 40px; }
+      .repo-heading h1 { font-size: 19px; }
+      .repo-heading-line .badge { display: none; }
+      .repo-hero-actions .btn span { display: none; }
+      .repo-hero-actions .btn { width: 36px; padding: 0; }
+      .browser-toolbar { align-items: flex-start; flex-direction: column; }
+      .toolbar-actions { width: 100%; }
+      .toolbar-actions .btn { flex: 1; }
+      .file-head, .file-row { grid-template-columns: minmax(150px, 1fr) 38px; padding-left: 12px; padding-right: 12px; }
+      .file-head > :nth-child(2), .file-row > :nth-child(2), .file-head > :nth-child(3), .file-row > :nth-child(3) { display: none; }
+      .file-row-action { opacity: 1; }
+      .welcome-steps { grid-template-columns: 1fr; }
+      .welcome-card { padding: 20px 8px; }
+      .welcome h1 { font-size: 24px; }
+      .editor-top { flex-wrap: wrap; }
+      .editor-path-wrap { order: 2; flex-basis: 100%; }
+      .commit-bar { flex-wrap: wrap; }
+      .commit-input { flex-basis: 100%; }
+      .commit-bar .btn-primary { flex: 1; }
+      .code-editor { min-height: 360px; padding: 16px; font-size: 12px; }
+      .editor-stats span:nth-child(n+2) { display: none; }
+      .editor-actions .btn span { display: none; }
+      .form-grid-2 { grid-template-columns: 1fr; }
+      .details-grid { grid-template-columns: 1fr; }
+      .markdown-body, .readme-source { padding: 18px 16px; }
+      .login-footer { flex-direction: column; gap: 5px; }
+      .toast-container { right: 16px; bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 图标符号 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-git" viewBox="0 0 24 24"><path d="M6 3v12M18 9v12M6 15a6 6 0 0 0 6 6h6M6 3a6 6 0 0 0 6 6h6"/><circle cx="6" cy="3" r="2"/><circle cx="6" cy="15" r="2"/><circle cx="18" cy="9" r="2"/><circle cx="18" cy="21" r="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5"/><path d="M18.5 9A7 7 0 0 0 6 6.5L4 11M5.5 15A7 7 0 0 0 18 17.5l2-4.5"/></symbol>
+    <symbol id="i-repo" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14Z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M8 7h7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.1 3.1M6.6 6.6C3.7 8.5 2 12 2 12s3.5 7 10 7a10.7 10.7 0 0 0 4.4-.9"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m0 0L7 8m5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></symbol>
+    <symbol id="i-file-plus" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 9-3 3 3 3M16 9l3 3-3 3M14 5l-4 14"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="4" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="20" r="2"/><path d="M6 6v12M18 8a8 8 0 0 1-8 8"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.6 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m0 0 5-5m-5 5-5-5M4 21h16"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M17.5 19H6a4 4 0 0 1-.5-8 6.5 6.5 0 0 1 12.4-1.6A4.8 4.8 0 0 1 17.5 19Z"/><path d="m9 14 3-3 3 3M12 11v8"/></symbol>
+  </svg>
+
+  <!-- 视图：授权登录 -->
+  <section id="authView" class="auth-view">
+    <div class="auth-visual">
+      <div class="brand">
+        <span class="brand-mark"><svg class="icon"><use href="#i-git"/></svg></span>
+        <span>RepoFlow<small>GITHUB WORKSPACE</small></span>
+      </div>
+      <div class="auth-copy">
+        <span class="eyebrow">你的轻量仓库工作台</span>
+        <h1>从创建仓库，<br>到写下第一行。</h1>
+        <p>不用切换终端与网页，在一个清爽的工作台里完成仓库创建、文件上传和内容更新。</p>
+        <div class="feature-grid">
+          <div class="feature-item"><svg class="icon"><use href="#i-repo"/></svg>快速创建个人仓库</div>
+          <div class="feature-item"><svg class="icon"><use href="#i-upload"/></svg>多文件上传与覆盖</div>
+          <div class="feature-item"><svg class="icon"><use href="#i-code"/></svg>文本内容在线编辑</div>
+          <div class="feature-item"><svg class="icon"><use href="#i-branch"/></svg>每次保存生成提交</div>
+        </div>
+      </div>
+      <div class="code-card" aria-hidden="true">
+        <div class="code-dots"><i></i><i></i><i></i></div>
+        <div class="code-line"><span class="key">const</span> workflow = [<span class="value">"create"</span>, <span class="value">"upload"</span>, <span class="value">"commit"</span>];</div>
+        <div class="code-line"><span class="key">await</span> repo.flow(workflow); <span class="value">// simple & focused</span></div>
+      </div>
+    </div>
+
+    <div class="auth-form-side">
+      <div class="login-card">
+        <div class="brand login-mobile-brand">
+          <span class="brand-mark"><svg class="icon"><use href="#i-git"/></svg></span>
+          <span>RepoFlow<small>GITHUB WORKSPACE</small></span>
+        </div>
+        <h2>连接你的 GitHub</h2>
+        <p>使用 Personal Access Token 授权，立即开始管理仓库与文件。</p>
+        <form id="loginForm" class="login-form">
+          <div class="field">
+            <label for="tokenInput">Personal Access Token</label>
+            <div class="input-wrap">
+              <input id="tokenInput" class="input mono" type="password" placeholder="粘贴你的 GitHub Token" autocomplete="off" spellcheck="false" required>
+              <button id="toggleToken" class="input-action" type="button" aria-label="显示令牌"><svg class="icon"><use href="#i-eye"/></svg></button>
+            </div>
+          </div>
+          <div id="loginError" class="login-error" hidden></div>
+          <button id="loginBtn" class="btn btn-primary btn-lg btn-block" type="submit">
+            <svg class="icon"><use href="#i-git"/></svg><span>验证并进入工作台</span>
+          </button>
+        </form>
+        <div class="token-guide" style="margin-top:18px">
+          <strong>如何获取令牌？</strong> 为确保新建仓库等全部功能可用，推荐使用 Classic Token 并勾选 <span class="mono">repo</span> 权限。<br>
+          <a href="https://github.com/settings/tokens/new?scopes=repo&description=RepoFlow" target="_blank" rel="noopener noreferrer">前往 GitHub 创建 Classic Token ↗</a>
+        </div>
+        <div class="security-note">
+          <svg class="icon"><use href="#i-shield"/></svg>
+          <span>令牌仅保存在当前页面内存中，不写入本地存储，也不会发送到 GitHub 官方 API 以外的服务。关闭或刷新页面后即需重新填写。</span>
+        </div>
+        <div class="login-footer"><span>作者：zouhao2004</span><span>单文件运行 · 无需安装</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 视图：仓库工作台 -->
+  <section id="appView" class="app-view" hidden>
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <span class="brand-mark"><svg class="icon"><use href="#i-git"/></svg></span>
+          <span>RepoFlow<small>GITHUB WORKSPACE</small></span>
+        </div>
+      </div>
+      <div class="sidebar-body">
+        <div class="sidebar-actions">
+          <button id="newRepoBtn" class="btn btn-primary btn-sm"><svg class="icon"><use href="#i-plus"/></svg>新建仓库</button>
+          <button id="refreshReposBtn" class="btn btn-icon btn-sm" title="刷新仓库列表" aria-label="刷新仓库列表"><svg class="icon"><use href="#i-refresh"/></svg></button>
+        </div>
+        <div class="repo-search">
+          <svg class="icon"><use href="#i-search"/></svg>
+          <input id="repoSearch" type="search" placeholder="搜索仓库…" aria-label="搜索仓库">
+        </div>
+        <div class="section-label"><span>Repositories</span><span id="repoCount">0</span></div>
+        <div id="repoList" class="repo-list"></div>
+      </div>
+      <div class="sidebar-foot">
+        <div class="user-card">
+          <div id="avatar" class="avatar">GH</div>
+          <div class="user-meta"><strong id="userName">GitHub User</strong><span><i class="online-dot"></i><span id="userLogin">已连接</span></span></div>
+          <button id="logoutBtn" class="btn btn-icon btn-sm logout-btn" title="退出并清除令牌" aria-label="退出并清除令牌"><svg class="icon"><use href="#i-logout"/></svg></button>
+        </div>
+        <div class="signature">作者：zouhao2004</div>
+      </div>
+    </aside>
+    <button id="sidebarBackdrop" class="sidebar-backdrop" aria-label="关闭侧边栏" hidden></button>
+
+    <main class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="btn btn-icon btn-ghost mobile-menu" aria-label="打开仓库列表"><svg class="icon"><use href="#i-menu"/></svg></button>
+          <span id="topbarTitle" class="topbar-title">工作台</span>
+          <span class="topbar-crumb">/</span>
+          <span id="topbarCrumb" class="topbar-crumb">选择仓库开始</span>
+        </div>
+        <span class="api-status"><i class="online-dot"></i>GitHub API 已连接</span>
+      </header>
+
+      <div class="workspace">
+        <div class="workspace-inner">
+          <section id="welcomeView" class="welcome">
+            <div class="welcome-card">
+              <div class="welcome-illustration"><svg class="icon"><use href="#i-cloud"/></svg></div>
+              <h1>今天想构建点什么？</h1>
+              <p>从左侧选择一个仓库，或创建一个新项目。文件浏览、上传与文本编辑都在同一个工作区完成。</p>
+              <button id="welcomeCreateBtn" class="btn btn-primary btn-lg"><svg class="icon"><use href="#i-plus"/></svg>创建第一个仓库</button>
+              <div class="welcome-steps">
+                <div class="welcome-step"><b>01 / CREATE</b><span>创建公开或私有仓库，可自动初始化 README。</span></div>
+                <div class="welcome-step"><b>02 / UPLOAD</b><span>选择或拖入文件，上传到当前目录。</span></div>
+                <div class="welcome-step"><b>03 / COMMIT</b><span>在线编辑文本，填写说明并保存提交。</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="repoView" hidden>
+            <div class="repo-hero">
+              <div class="repo-hero-icon"><svg class="icon icon-lg"><use href="#i-repo"/></svg></div>
+              <div class="repo-heading">
+                <div class="repo-heading-line"><h1 id="currentRepoName"></h1><span id="visibilityBadge" class="badge"></span></div>
+                <p><span id="currentRepoOwner"></span> · <span id="currentBranch" class="mono"></span></p>
+              </div>
+              <div class="repo-hero-actions">
+                <button id="refreshFilesBtn" class="btn btn-icon" title="刷新当前内容" aria-label="刷新当前内容"><svg class="icon"><use href="#i-refresh"/></svg></button>
+                <a id="openGitHubBtn" class="btn" href="#" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-external"/></svg><span>在 GitHub 打开</span></a>
+              </div>
+            </div>
+
+            <div class="repo-tabs" role="tablist" aria-label="仓库视图">
+              <button class="repo-tab active" data-tab="files" role="tab"><svg class="icon"><use href="#i-folder"/></svg><span>文件</span></button>
+              <button class="repo-tab" data-tab="readme" role="tab"><svg class="icon"><use href="#i-file"/></svg><span>README</span></button>
+              <button class="repo-tab" data-tab="details" role="tab"><svg class="icon"><use href="#i-info"/></svg><span>详情与设置</span></button>
+            </div>
+
+            <section id="readmePanel" class="panel" hidden>
+              <div class="browser-toolbar">
+                <div class="breadcrumbs"><span id="readmeTitle" class="breadcrumb current">README</span></div>
+                <div class="toolbar-actions">
+                  <button id="readmePreviewBtn" class="btn btn-sm btn-ghost" type="button">预览</button>
+                  <button id="readmeSourceBtn" class="btn btn-sm btn-ghost" type="button">源码</button>
+                  <button id="refreshReadmeBtn" class="btn btn-icon" title="刷新 README" aria-label="刷新 README"><svg class="icon"><use href="#i-refresh"/></svg></button>
+                  <a id="openReadmeBtn" class="btn" href="#" target="_blank" rel="noopener noreferrer"><svg class="icon"><use href="#i-external"/></svg><span>GitHub 打开</span></a>
+                </div>
+              </div>
+              <div id="readmeBody" class="markdown-body"></div>
+              <pre id="readmeSource" class="readme-source" hidden></pre>
+            </section>
+
+            <section id="detailsPanel" class="panel" hidden>
+              <div class="browser-toolbar">
+                <div><h2 style="margin:0 0 4px;font-size:16px">仓库详情</h2><p id="detailsUpdatedAt" style="margin:0;color:var(--muted);font-size:11px">正在读取最新仓库信息…</p></div>
+                <div class="toolbar-actions"><button id="refreshDetailsBtn" class="btn btn-sm" type="button"><svg class="icon"><use href="#i-refresh"/></svg><span>刷新</span></button></div>
+              </div>
+              <div id="detailStats" class="details-grid"></div>
+              <form id="detailsForm" class="details-form">
+                <div class="details-hint">以下设置将通过 GitHub 仓库接口直接保存；修改仓库名称、可见性或默认分支需要管理员权限。</div>
+                <div class="form-grid-2">
+                  <div class="field"><label for="detailRepoName">仓库名称</label><input id="detailRepoName" class="input mono" maxlength="100" pattern="[A-Za-z0-9_.\-]+" spellcheck="false"></div>
+                  <div class="field"><label for="detailHomepage">主页地址 <span class="muted">（可选）</span></label><input id="detailHomepage" class="input" type="url" placeholder="https://example.com" spellcheck="false"></div>
+                </div>
+                <div class="field"><label for="detailDescription">仓库描述</label><textarea id="detailDescription" class="textarea" rows="2" maxlength="350" placeholder="一句话介绍这个项目…"></textarea></div>
+                <div class="form-grid-2">
+                  <div class="field"><label for="detailBranch">默认分支</label><select id="detailBranch" class="select"></select></div>
+                  <div class="checkbox-row"><input id="detailPrivate" type="checkbox"><label for="detailPrivate">私有仓库<small>仅你及协作者可见</small></label></div>
+                </div>
+                <div id="detailsError" class="login-error" hidden></div>
+                <div class="editor-actions" style="justify-content:flex-end">
+                  <button id="resetDetailsBtn" class="btn" type="button">重置</button>
+                  <button id="saveDetailsBtn" class="btn btn-primary" type="submit"><svg class="icon"><use href="#i-save"/></svg><span>保存设置</span></button>
+                </div>
+              </form>
+            </section>
+
+            <section id="browserPanel" class="panel">
+              <div class="browser-toolbar">
+                <div id="breadcrumbs" class="breadcrumbs"></div>
+                <div class="toolbar-actions">
+                  <button id="newFileBtn" class="btn btn-sm"><svg class="icon"><use href="#i-file-plus"/></svg>新建文件</button>
+                  <button id="uploadBtn" class="btn btn-primary btn-sm"><svg class="icon"><use href="#i-upload"/></svg>上传文件</button>
+                  <input id="fileInput" type="file" multiple hidden>
+                </div>
+              </div>
+              <div id="dropZone" class="drop-zone">
+                <div id="fileHead" class="file-head" hidden><span>名称</span><span>大小</span><span>类型</span><span></span></div>
+                <div id="fileList"></div>
+              </div>
+              <div class="drop-hint">支持将多个文件拖放到此区域上传 · 单文件上限 20 MB · 文本在线编辑上限 1 MB</div>
+            </section>
+
+            <section id="editorPanel" class="panel editor-panel" hidden>
+              <div class="editor-top">
+                <button id="backToFilesBtn" class="btn btn-icon btn-ghost" title="返回文件列表" aria-label="返回文件列表"><svg class="icon"><use href="#i-back"/></svg></button>
+                <div class="editor-path-wrap"><svg class="icon"><use href="#i-file"/></svg><input id="editorPath" class="input editor-path" aria-label="文件路径" spellcheck="false"></div>
+                <span id="saveState" class="save-state">已保存</span>
+              </div>
+              <div class="commit-bar">
+                <input id="commitMessage" class="input commit-input" placeholder="提交说明，例如：Update README.md" maxlength="200">
+                <button id="saveFileBtn" class="btn btn-primary"><svg class="icon"><use href="#i-save"/></svg><span>保存并提交</span></button>
+              </div>
+              <div class="editor-wrap"><textarea id="codeEditor" class="code-editor" aria-label="文件内容编辑器" placeholder="在这里输入文件内容…" spellcheck="false"></textarea></div>
+              <div class="editor-footer">
+                <div class="editor-stats"><span id="lineCount">1 行</span><span id="charCount">0 字符</span><span>UTF-8</span><span>Ctrl / ⌘ + S 保存</span></div>
+                <div class="editor-actions">
+                  <button id="downloadFileBtn" class="btn btn-sm btn-ghost"><svg class="icon"><use href="#i-download"/></svg><span>下载</span></button>
+                  <button id="deleteFileBtn" class="btn btn-sm btn-danger"><svg class="icon"><use href="#i-trash"/></svg><span>删除</span></button>
+                </div>
+              </div>
+            </section>
+          </section>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- 弹窗：新建仓库 -->
+  <dialog id="createRepoDialog">
+    <form id="createRepoForm">
+      <div class="dialog-head">
+        <div class="dialog-title"><span class="dialog-title-icon"><svg class="icon"><use href="#i-repo"/></svg></span><div><h2>创建新仓库</h2><p>在当前登录的 GitHub 个人账号下创建</p></div></div>
+        <button class="btn btn-icon btn-ghost" type="button" data-close="createRepoDialog" aria-label="关闭"><svg class="icon"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="dialog-body">
+        <div class="field"><label for="repoNameInput">仓库名称 <span style="color:var(--red)">*</span></label><input id="repoNameInput" class="input mono" placeholder="my-awesome-project" maxlength="100" pattern="[A-Za-z0-9_.\-]+" required><p class="field-hint">可使用字母、数字、连字符、下划线和句点。</p></div>
+        <div class="field"><label for="repoDescriptionInput">描述 <span class="muted">（可选）</span></label><textarea id="repoDescriptionInput" class="textarea" rows="2" maxlength="350" placeholder="一句话介绍这个项目…"></textarea></div>
+        <div class="form-grid-2">
+          <div class="checkbox-row"><input id="repoPrivateInput" type="checkbox"><label for="repoPrivateInput">设为私有仓库<small>仅你及协作者可见</small></label></div>
+          <div class="checkbox-row"><input id="repoInitInput" type="checkbox" checked><label for="repoInitInput">初始化 README<small>建议勾选，便于立即浏览</small></label></div>
+        </div>
+        <div id="createRepoError" class="login-error" hidden></div>
+      </div>
+      <div class="dialog-actions"><button class="btn" type="button" data-close="createRepoDialog">取消</button><button id="createRepoSubmit" class="btn btn-primary" type="submit"><svg class="icon"><use href="#i-plus"/></svg><span>创建仓库</span></button></div>
+    </form>
+  </dialog>
+
+  <!-- 弹窗：上传进度 -->
+  <dialog id="uploadDialog">
+    <div class="dialog-head">
+      <div class="dialog-title"><span class="dialog-title-icon"><svg class="icon"><use href="#i-upload"/></svg></span><div><h2>上传文件</h2><p id="uploadSubtitle">正在提交到 GitHub</p></div></div>
+      <button id="uploadCloseX" class="btn btn-icon btn-ghost" type="button" data-close="uploadDialog" aria-label="关闭" disabled><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <div class="upload-summary"><span id="uploadSummary">准备上传…</span><strong id="uploadPercent">0%</strong></div>
+      <div class="progress-track"><div id="uploadProgress" class="progress-bar"></div></div>
+      <div id="uploadCurrent" class="upload-current">等待文件</div>
+      <div id="uploadLog" class="upload-log"></div>
+    </div>
+    <div class="dialog-actions"><button id="uploadDoneBtn" class="btn btn-primary" type="button" data-close="uploadDialog" disabled>完成</button></div>
+  </dialog>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <div id="topProgress" class="top-progress" hidden></div>
+
+  <script>
+    'use strict';
+
+    /* ===== 状态与常量 ===== */
+    const API_ROOT = 'https://api.github.com';
+    const MAX_UPLOAD_SIZE = 20 * 1024 * 1024;
+    const MAX_EDIT_SIZE = 1024 * 1024;
+    const state = {
+      token: '', user: null, repos: [], repo: null, detail: null, branch: '', path: '', entries: [],
+      file: null, dirty: false, view: 'welcome', busyCount: 0, uploading: false,
+      readme: null, branches: [], markdownMode: 'preview'
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      authView: $('authView'), appView: $('appView'), loginForm: $('loginForm'), tokenInput: $('tokenInput'),
+      loginBtn: $('loginBtn'), loginError: $('loginError'), repoList: $('repoList'), repoSearch: $('repoSearch'),
+      repoCount: $('repoCount'), welcomeView: $('welcomeView'), repoView: $('repoView'), browserPanel: $('browserPanel'),
+      editorPanel: $('editorPanel'), fileList: $('fileList'), fileHead: $('fileHead'), breadcrumbs: $('breadcrumbs'),
+      readmePanel: $('readmePanel'), detailsPanel: $('detailsPanel'), browserPanel: $('browserPanel'),
+      editor: $('codeEditor'), editorPath: $('editorPath'), commitMessage: $('commitMessage'), saveState: $('saveState'),
+      topProgress: $('topProgress'), fileInput: $('fileInput'), dropZone: $('dropZone'), uploadDialog: $('uploadDialog')
+    };
+
+    function icon(name, extraClass = '') {
+      return `<svg class="icon ${extraClass}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[ch]));
+    }
+
+    function setBusy(active) {
+      state.busyCount = Math.max(0, state.busyCount + (active ? 1 : -1));
+      els.topProgress.hidden = state.busyCount === 0;
+    }
+
+    function setButtonBusy(button, busy, busyText = '处理中…') {
+      if (busy) {
+        button.dataset.originalHtml = button.innerHTML;
+        button.disabled = true;
+        button.innerHTML = `<span class="spinner"></span><span>${escapeHtml(busyText)}</span>`;
+      } else {
+        button.disabled = false;
+        if (button.dataset.originalHtml) button.innerHTML = button.dataset.originalHtml;
+        delete button.dataset.originalHtml;
+      }
+    }
+
+    function toast(message, type = 'success', duration = 4200) {
+      const node = document.createElement('div');
+      node.className = `toast ${type}`;
+      const iconName = type === 'success' ? 'check' : type === 'error' ? 'alert' : 'info';
+      node.innerHTML = `${icon(iconName)}<div class="toast-text"></div><button class="toast-close" aria-label="关闭提示">${icon('x')}</button>`;
+      node.querySelector('.toast-text').textContent = message;
+      const remove = () => node.remove();
+      node.querySelector('.toast-close').addEventListener('click', remove);
+      $('toastContainer').appendChild(node);
+      if (duration) setTimeout(remove, duration);
+    }
+
+    function friendlyError(error) {
+      const status = error.status;
+      const detail = error.githubMessage || error.message || '未知错误';
+      if (status === 401) return '授权失败：Token 无效、已过期或已被撤销，请重新检查。';
+      if (status === 403) return `权限不足或请求受到限制。请检查 Token 权限及仓库授权。\n${detail}`;
+      if (status === 404) return `未找到目标内容，或当前 Token 无权访问该私有仓库。\n${detail}`;
+      if (status === 409) return `仓库状态发生冲突，请刷新后重试。\n${detail}`;
+      if (status === 422) return `GitHub 未接受此次操作：${detail}`;
+      if (error.name === 'TypeError') return '无法连接 GitHub API。请检查网络、代理或浏览器跨域设置后重试。';
+      return detail;
+    }
+
+    async function api(path, options = {}) {
+      const url = path.startsWith('http') ? path : API_ROOT + path;
+      const headers = {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${state.token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(options.headers || {})
+      };
+      const config = { ...options, headers };
+      if (config.body && typeof config.body !== 'string') {
+        headers['Content-Type'] = 'application/json';
+        config.body = JSON.stringify(config.body);
+      }
+      const response = await fetch(url, config);
+      const text = await response.text();
+      let data = null;
+      if (text) {
+        try { data = JSON.parse(text); } catch { data = text; }
+      }
+      if (!response.ok) {
+        const error = new Error((data && data.message) || `GitHub API 返回 ${response.status}`);
+        error.status = response.status;
+        error.githubMessage = data && data.message;
+        error.details = data && data.errors;
+        throw error;
+      }
+      return data;
+    }
+
+    function repoApi(suffix = '') {
+      if (!state.repo) throw new Error('请先选择仓库');
+      const [owner, name] = state.repo.full_name.split('/');
+      return `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}${suffix}`;
+    }
+
+    function encodePath(path) {
+      return path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    }
+
+    function joinPath(base, name) {
+      return [base, name].filter(Boolean).join('/').replace(/\/{2,}/g, '/');
+    }
+
+    function dirname(path) {
+      const parts = path.split('/').filter(Boolean);
+      parts.pop();
+      return parts.join('/');
+    }
+
+    function basename(path) {
+      return path.split('/').filter(Boolean).pop() || 'file.txt';
+    }
+
+    function validateFilePath(path) {
+      if (!path || !path.trim()) return '请输入文件路径。';
+      if (path.startsWith('/') || path.endsWith('/')) return '文件路径不能以斜杠开头或结尾。';
+      const parts = path.split('/');
+      if (parts.some(part => !part || part === '.' || part === '..')) return '文件路径中包含无效目录。';
+      if (parts.some(part => /[\\:*?"<>|\u0000-\u001F]/.test(part))) return '文件路径包含不支持的字符。';
+      if (parts.some(part => part === '.git')) return '不能操作 .git 内部路径。';
+      return '';
+    }
+
+    function formatSize(bytes) {
+      if (bytes === undefined || bytes === null) return '—';
+      if (bytes === 0) return '0 B';
+      const units = ['B', 'KB', 'MB', 'GB'];
+      const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+      const value = bytes / Math.pow(1024, index);
+      return `${value >= 10 || index === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[index]}`;
+    }
+
+    function base64FromBuffer(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const chunkSize = 0x8000;
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + chunkSize, bytes.length)));
+      }
+      return btoa(binary);
+    }
+
+    function encodeText(text) {
+      return base64FromBuffer(new TextEncoder().encode(text).buffer);
+    }
+
+    function decodeText(base64) {
+      const clean = String(base64 || '').replace(/\s/g, '');
+      if (!clean) return '';
+      const binary = atob(clean);
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    }
+
+    function inlineMarkdown(html) {
+      html = html.replace(/`([^`]+)`/g, (_, code) => `<code>${code}</code>`);
+      html = html.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => `<img src="${escapeHtml(safeUrl(url))}" alt="${alt}" loading="lazy">`);
+      html = html.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text, url) => `<a href="${escapeHtml(safeUrl(url))}" target="_blank" rel="noopener noreferrer">${text}</a>`);
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      return html;
+    }
+
+    function renderMarkdown(text) {
+      const lines = String(text || '').replace(/\r/g, '').split('\n');
+      const output = [];
+      let listType = null;
+      const closeList = () => {
+        if (listType) { output.push(`</${listType}>`); listType = null; }
+      };
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (/^```/.test(line.trim())) {
+          closeList();
+          const code = [];
+          i++;
+          while (i < lines.length && !/^```/.test(lines[i].trim())) { code.push(lines[i]); i++; }
+          i++;
+          output.push(`<pre><code>${escapeHtml(code.join('\n'))}</code></pre>`);
+          continue;
+        }
+        const heading = line.match(/^(#{1,6})\s+(.*)$/);
+        if (heading) {
+          closeList();
+          const level = heading[1].length;
+          output.push(`<h${level}>${inlineMarkdown(escapeHtml(heading[2]))}</h${level}>`);
+          i++;
+          continue;
+        }
+        const unordered = line.match(/^\s*[-*]\s+(.*)$/);
+        if (unordered) {
+          if (listType !== 'ul') { closeList(); output.push('<ul>'); listType = 'ul'; }
+          output.push(`<li>${inlineMarkdown(escapeHtml(unordered[1]))}</li>`);
+          i++;
+          continue;
+        }
+        const ordered = line.match(/^\s*\d+\.\s+(.*)$/);
+        if (ordered) {
+          if (listType !== 'ol') { closeList(); output.push('<ol>'); listType = 'ol'; }
+          output.push(`<li>${inlineMarkdown(escapeHtml(ordered[1]))}</li>`);
+          i++;
+          continue;
+        }
+        const quote = line.match(/^>\s?(.*)$/);
+        if (quote) {
+          closeList();
+          const quoteLines = [quote[1]];
+          i++;
+          while (i < lines.length && /^>\s?/.test(lines[i])) {
+            quoteLines.push(lines[i].replace(/^>\s?/, ''));
+            i++;
+          }
+          output.push(`<blockquote>${inlineMarkdown(escapeHtml(quoteLines.join('<br>')))}</blockquote>`);
+          continue;
+        }
+        if (/^\s*---+\s*$/.test(line)) { closeList(); output.push('<hr>'); i++; continue; }
+        if (!line.trim()) { closeList(); i++; continue; }
+        const paragraph = [line];
+        i++;
+        while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|[-*]\s|\d+\.\s|>\s?|---+\s*$)/.test(lines[i])) {
+          paragraph.push(lines[i]);
+          i++;
+        }
+        output.push(`<p>${inlineMarkdown(escapeHtml(paragraph.join(' ')))}</p>`);
+      }
+      closeList();
+      return output.join('\n');
+    }
+
+    function guardUnsaved() {
+      return !state.dirty || window.confirm('当前文件有尚未保存的修改，确定离开吗？未保存内容将丢失。');
+    }
+
+    function closeSidebar() {
+      $('sidebar').classList.remove('open');
+      $('sidebarBackdrop').hidden = true;
+    }
+
+    function showRepoPanel(panel) {
+      els.browserPanel.hidden = panel !== 'browser';
+      els.readmePanel.hidden = panel !== 'readme';
+      els.detailsPanel.hidden = panel !== 'details';
+      els.editorPanel.hidden = panel !== 'editor';
+      document.querySelectorAll('.repo-tab').forEach(button => {
+        button.classList.toggle('active', button.dataset.tab === panel);
+      });
+    }
+
+    function formatDate(value) {
+      if (!value) return '—';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString('zh-CN', { hour12: false });
+    }
+
+    function safeUrl(url) {
+      if (!url) return '#';
+      try {
+        const parsed = new URL(url, location.origin);
+        return ['http:', 'https:', 'mailto:'].includes(parsed.protocol) ? parsed.href : '#';
+      } catch {
+        return '#';
+      }
+    }
+
+    /* ===== 登录与仓库列表 ===== */
+    els.loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const token = els.tokenInput.value.trim();
+      if (!token) return;
+      els.loginError.hidden = true;
+      setButtonBusy(els.loginBtn, true, '正在验证授权');
+      state.token = token;
+      try {
+        state.user = await api('/user');
+        els.authView.hidden = true;
+        els.appView.hidden = false;
+        renderUser();
+        els.tokenInput.value = '';
+        await loadRepos();
+        toast(`欢迎，${state.user.login}。GitHub 已连接。`);
+      } catch (error) {
+        state.token = '';
+        state.user = null;
+        els.loginError.textContent = friendlyError(error);
+        els.loginError.hidden = false;
+      } finally {
+        setButtonBusy(els.loginBtn, false);
+      }
+    });
+
+    $('toggleToken').addEventListener('click', () => {
+      const show = els.tokenInput.type === 'password';
+      els.tokenInput.type = show ? 'text' : 'password';
+      $('toggleToken').innerHTML = icon(show ? 'eye-off' : 'eye');
+      $('toggleToken').setAttribute('aria-label', show ? '隐藏令牌' : '显示令牌');
+    });
+
+    function renderUser() {
+      const name = state.user.name || state.user.login;
+      $('userName').textContent = name;
+      $('userLogin').textContent = `@${state.user.login}`;
+      $('avatar').textContent = state.user.login.slice(0, 2);
+    }
+
+    async function loadRepos() {
+      setBusy(true);
+      $('refreshReposBtn').disabled = true;
+      try {
+        state.repos = await api('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member');
+        renderRepoList();
+        if (state.repo) {
+          const updated = state.repos.find(repo => repo.full_name === state.repo.full_name);
+          if (updated) state.repo = updated;
+        }
+      } catch (error) {
+        toast(friendlyError(error), 'error', 6500);
+      } finally {
+        setBusy(false);
+        $('refreshReposBtn').disabled = false;
+      }
+    }
+
+    function renderRepoList() {
+      const query = els.repoSearch.value.trim().toLowerCase();
+      const filtered = state.repos.filter(repo => repo.full_name.toLowerCase().includes(query) || (repo.description || '').toLowerCase().includes(query));
+      els.repoCount.textContent = state.repos.length;
+      if (!filtered.length) {
+        els.repoList.innerHTML = `<div class="repo-empty">${query ? '没有匹配的仓库' : '暂无仓库'}<br>${query ? '换个关键词试试' : '点击上方“新建仓库”开始'}</div>`;
+        return;
+      }
+      els.repoList.innerHTML = filtered.map(repo => `
+        <button class="repo-item ${state.repo && state.repo.full_name === repo.full_name ? 'active' : ''}" data-repo="${escapeHtml(repo.full_name)}" title="${escapeHtml(repo.full_name)}">
+          ${icon(repo.private ? 'lock' : 'repo')}
+          <span class="repo-item-text"><span class="repo-item-name">${escapeHtml(repo.name)}</span><span class="repo-item-owner">${escapeHtml(repo.owner.login)} · ${repo.private ? 'Private' : 'Public'}</span></span>
+        </button>`).join('');
+    }
+
+    els.repoList.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-repo]');
+      if (button) await selectRepo(button.dataset.repo);
+    });
+    els.repoSearch.addEventListener('input', renderRepoList);
+    $('refreshReposBtn').addEventListener('click', loadRepos);
+
+    async function selectRepo(fullName) {
+      if (!guardUnsaved()) return;
+      const repo = state.repos.find(item => item.full_name === fullName);
+      if (!repo) return;
+      state.repo = repo;
+      state.branch = repo.default_branch || '';
+      state.path = '';
+      state.entries = [];
+      state.file = null;
+      state.dirty = false;
+      state.readme = null;
+      state.detail = null;
+      state.branches = [];
+      state.markdownMode = 'preview';
+      state.view = 'browser';
+      closeSidebar();
+      renderRepoList();
+      renderRepoHeader();
+      await Promise.all([
+        loadEntries(''),
+        loadRepoDetails(false),
+        loadBranches()
+      ]);
+      if (state.detail) renderRepoDetails();
+    }
+
+    function renderRepoHeader() {
+      const repo = state.repo;
+      if (!repo) return;
+      els.welcomeView.hidden = true;
+      els.repoView.hidden = false;
+      $('currentRepoName').textContent = repo.name;
+      $('currentRepoOwner').textContent = repo.full_name;
+      $('currentBranch').textContent = state.branch ? `默认分支 ${state.branch}` : '空仓库 · 尚无分支';
+      $('visibilityBadge').className = `badge ${repo.private ? 'badge-private' : ''}`;
+      $('visibilityBadge').innerHTML = `${icon(repo.private ? 'lock' : 'unlock')}${repo.private ? 'Private' : 'Public'}`;
+      $('openGitHubBtn').href = `https://github.com/${repo.full_name.split('/').map(encodeURIComponent).join('/')}`;
+      $('topbarTitle').textContent = repo.name;
+      $('topbarCrumb').textContent = state.view === 'editor' && state.file ? state.file.path : (state.path || '根目录');
+    }
+
+    async function loadBranches() {
+      try {
+        const branches = await api(repoApi('/branches?per_page=100'));
+        state.branches = branches.map(branch => branch.name);
+      } catch {
+        state.branches = state.branch ? [state.branch] : [];
+      }
+    }
+
+    async function loadRepoDetails(showPanel = true) {
+      if (!state.repo) return;
+      if (showPanel) showRepoPanel('details');
+      setBusy(true);
+      try {
+        state.detail = await api(repoApi());
+        state.repo = { ...state.repo, ...state.detail };
+        state.branch = state.detail.default_branch || state.branch;
+        renderRepoHeader();
+        renderRepoDetails();
+      } catch (error) {
+        $('detailsUpdatedAt').textContent = '仓库详情加载失败';
+        $('detailStats').innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div><div class="empty-state-icon">${icon('alert')}</div><h3>无法读取仓库详情</h3><p>${escapeHtml(friendlyError(error))}</p></div></div>`;
+        toast(friendlyError(error), 'error', 6500);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function statCard(label, value, sub = '') {
+      return `<div class="stat-card"><div class="stat-label">${escapeHtml(label)}</div><div class="stat-value">${escapeHtml(value || '—')}</div>${sub ? `<div class="stat-sub">${escapeHtml(sub)}</div>` : ''}</div>`;
+    }
+
+    function renderRepoDetails() {
+      const repo = state.detail || state.repo;
+      if (!repo) return;
+      $('detailsUpdatedAt').textContent = `最近更新：${formatDate(repo.updated_at)} · 最近推送：${formatDate(repo.pushed_at)}`;
+      const license = repo.license && repo.license.spdx_id ? repo.license.spdx_id : '—';
+      $('detailStats').innerHTML = [
+        statCard('可见性', repo.private ? 'Private' : 'Public', repo.visibility || ''),
+        statCard('默认分支', repo.default_branch || '—'),
+        statCard('主语言', repo.language || '—'),
+        statCard('仓库大小', formatSize((repo.size || 0) * 1024)),
+        statCard('Star', String(repo.stargazers_count ?? 0)),
+        statCard('Watch', String(repo.subscribers_count ?? repo.watchers_count ?? 0)),
+        statCard('Fork', String(repo.forks_count ?? 0)),
+        statCard('Issues', String(repo.open_issues_count ?? 0)),
+        statCard('License', license),
+        statCard('创建时间', formatDate(repo.created_at)),
+        statCard('更新时间', formatDate(repo.updated_at)),
+        statCard('主页', repo.homepage || '—')
+      ].join('');
+
+      $('detailRepoName').value = repo.name || '';
+      $('detailDescription').value = repo.description || '';
+      $('detailHomepage').value = repo.homepage || '';
+      $('detailPrivate').checked = !!repo.private;
+      const branches = state.branches.length ? state.branches : [repo.default_branch].filter(Boolean);
+      $('detailBranch').innerHTML = branches.map(branch => `<option value="${escapeHtml(branch)}" ${branch === repo.default_branch ? 'selected' : ''}>${escapeHtml(branch)}</option>`).join('');
+      $('detailsError').hidden = true;
+    }
+
+    function updateRepoInSidebar(oldFullName, updated) {
+      const index = state.repos.findIndex(item => item.full_name === oldFullName);
+      if (index >= 0) state.repos[index] = updated;
+      renderRepoList();
+    }
+
+    async function loadReadme(force = false) {
+      if (!state.repo) return;
+      showRepoPanel('readme');
+      if (force || !state.readme) {
+        setBusy(true);
+        $('readmeBody').innerHTML = `<div class="loading-row"><div><span class="spinner"></span><span>正在读取 README…</span></div></div>`;
+        try {
+          const data = await api(repoApi(`/readme?ref=${encodeURIComponent(state.branch || '')}`));
+          if (data.size > MAX_EDIT_SIZE || (!data.content && data.size > 0)) {
+            state.readme = null;
+            toast('README 超过 1 MB 或未返回内联内容，暂无法在线预览。', 'info', 6000);
+            renderReadme();
+            return;
+          }
+          let raw;
+          try {
+            raw = decodeText(data.content);
+            if (raw.includes('\u0000')) throw new Error('binary');
+          } catch {
+            state.readme = null;
+            toast('README 为二进制或非 UTF-8 编码文件，暂不支持预览。', 'info', 6000);
+            renderReadme();
+            return;
+          }
+          state.readme = {
+            path: data.path, name: data.name, size: data.size, sha: data.sha,
+            raw, htmlUrl: data.html_url, downloadUrl: data.download_url
+          };
+        } catch (error) {
+          if (error.status === 404) {
+            state.readme = null;
+          } else {
+            $('readmeBody').innerHTML = `<div class="empty-state"><div><div class="empty-state-icon">${icon('alert')}</div><h3>README 加载失败</h3><p>${escapeHtml(friendlyError(error))}</p><button class="btn" id="retryReadmeBtn">重新加载</button></div></div>`;
+            $('retryReadmeBtn').addEventListener('click', () => loadReadme(true));
+            toast(friendlyError(error), 'error', 6500);
+            setBusy(false);
+            return;
+          }
+        } finally {
+          setBusy(false);
+        }
+      }
+      renderReadme();
+    }
+
+    function renderReadme() {
+      const readme = state.readme;
+      $('readmeSource').textContent = readme ? readme.raw : '';
+      if (!readme) {
+        $('readmeTitle').textContent = 'README';
+        $('openReadmeBtn').href = '#';
+        $('readmeBody').hidden = false;
+        $('readmeSource').hidden = true;
+        $('readmeBody').innerHTML = `<div class="empty-state"><div><div class="empty-state-icon">${icon('file')}</div><h3>这个仓库还没有 README</h3><p>可在“文件”标签页新建 README.md，或将本地 README 文件上传到仓库根目录。</p></div></div>`;
+        return;
+      }
+      $('readmeTitle').textContent = readme.path;
+      const [owner, name] = state.repo.full_name.split('/');
+      $('openReadmeBtn').href = readme.htmlUrl || `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/blob/${encodeURIComponent(state.branch || 'main')}/${encodePath(readme.path)}`;
+      renderReadmeMode();
+    }
+
+    function renderReadmeMode() {
+      const preview = state.markdownMode === 'preview';
+      $('readmeBody').hidden = !preview;
+      $('readmeSource').hidden = preview;
+      $('readmePreviewBtn').classList.toggle('active', preview);
+      $('readmeSourceBtn').classList.toggle('active', !preview);
+      if (preview && state.readme) $('readmeBody').innerHTML = renderMarkdown(state.readme.raw);
+    }
+
+    $('logoutBtn').addEventListener('click', () => {
+      if (state.uploading) { toast('文件正在上传，请等待上传完成后再退出。', 'info'); return; }
+      if (!guardUnsaved()) return;
+      if (!window.confirm('确定退出吗？当前页面中的 Token 将被清除。')) return;
+      state.token = ''; state.user = null; state.repos = []; state.repo = null; state.file = null;
+      state.dirty = false; state.path = ''; state.entries = []; state.view = 'welcome';
+      state.readme = null; state.detail = null; state.branches = [];
+      els.appView.hidden = true; els.authView.hidden = false; els.tokenInput.value = '';
+      els.repoList.innerHTML = ''; closeSidebar();
+    });
+
+    document.querySelectorAll('.repo-tab').forEach(button => {
+      button.addEventListener('click', async () => {
+        if (!guardUnsaved()) return;
+        const tab = button.dataset.tab;
+        if (tab === 'files') await loadEntries(state.path);
+        else if (tab === 'readme') await loadReadme();
+        else if (tab === 'details') await loadRepoDetails();
+      });
+    });
+
+    $('refreshReadmeBtn').addEventListener('click', () => loadReadme(true));
+    $('readmePreviewBtn').addEventListener('click', () => { state.markdownMode = 'preview'; renderReadmeMode(); });
+    $('readmeSourceBtn').addEventListener('click', () => { state.markdownMode = 'source'; renderReadmeMode(); });
+    $('refreshDetailsBtn').addEventListener('click', () => loadRepoDetails());
+    $('resetDetailsBtn').addEventListener('click', () => { renderRepoDetails(); toast('已恢复为当前仓库设置。', 'info'); });
+
+    $('detailsForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!state.repo || $('saveDetailsBtn').disabled) return;
+      const oldFullName = state.repo.full_name;
+      const name = $('detailRepoName').value.trim();
+      const description = $('detailDescription').value.trim();
+      const homepage = $('detailHomepage').value.trim();
+      const privateRepo = $('detailPrivate').checked;
+      const defaultBranch = $('detailBranch').value;
+      const errorBox = $('detailsError');
+      errorBox.hidden = true;
+      if (!/^[A-Za-z0-9_.-]+$/.test(name)) {
+        errorBox.textContent = '仓库名称只能包含字母、数字、连字符、下划线和句点。';
+        errorBox.hidden = false;
+        return;
+      }
+      if (homepage && !/^https?:\/\/.+/i.test(homepage)) {
+        errorBox.textContent = '主页地址需以 http:// 或 https:// 开头。';
+        errorBox.hidden = false;
+        return;
+      }
+      const payload = {
+        description: description || null,
+        homepage: homepage || null,
+        private: privateRepo,
+        default_branch: defaultBranch
+      };
+      if (name !== state.repo.name) payload.name = name;
+      const button = $('saveDetailsBtn');
+      setButtonBusy(button, true, '正在保存设置');
+      try {
+        const updated = await api(repoApi(), { method: 'PATCH', body: payload });
+        state.repo = updated;
+        state.detail = updated;
+        state.branch = updated.default_branch;
+        state.readme = null;
+        updateRepoInSidebar(oldFullName, updated);
+        renderRepoHeader();
+        await loadBranches();
+        renderRepoDetails();
+        toast('仓库设置已保存。');
+      } catch (error) {
+        errorBox.textContent = friendlyError(error);
+        errorBox.hidden = false;
+        toast(friendlyError(error), 'error', 6500);
+      } finally {
+        setButtonBusy(button, false);
+      }
+    });
+
+    /* ===== 新建仓库 ===== */
+    function openCreateRepo() {
+      $('createRepoForm').reset();
+      $('repoInitInput').checked = true;
+      $('createRepoError').hidden = true;
+      $('createRepoDialog').showModal();
+      setTimeout(() => $('repoNameInput').focus(), 50);
+    }
+    $('newRepoBtn').addEventListener('click', openCreateRepo);
+    $('welcomeCreateBtn').addEventListener('click', openCreateRepo);
+
+    $('createRepoForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const name = $('repoNameInput').value.trim();
+      if (!/^[A-Za-z0-9_.-]+$/.test(name)) {
+        $('createRepoError').textContent = '仓库名称只能包含字母、数字、连字符、下划线和句点。';
+        $('createRepoError').hidden = false;
+        return;
+      }
+      const button = $('createRepoSubmit');
+      setButtonBusy(button, true, '正在创建');
+      $('createRepoError').hidden = true;
+      try {
+        const repo = await api('/user/repos', {
+          method: 'POST',
+          body: {
+            name,
+            description: $('repoDescriptionInput').value.trim(),
+            private: $('repoPrivateInput').checked,
+            auto_init: $('repoInitInput').checked
+          }
+        });
+        $('createRepoDialog').close();
+        state.repos = [repo, ...state.repos.filter(item => item.full_name !== repo.full_name)];
+        renderRepoList();
+        toast(`仓库 ${repo.full_name} 创建成功。`);
+        await selectRepo(repo.full_name);
+      } catch (error) {
+        $('createRepoError').textContent = friendlyError(error);
+        $('createRepoError').hidden = false;
+      } finally {
+        setButtonBusy(button, false);
+      }
+    });
+
+    /* ===== 文件浏览 ===== */
+    async function fetchEntries(path) {
+      const suffix = `/contents${path ? '/' + encodePath(path) : ''}?ref=${encodeURIComponent(state.branch || '')}`;
+      const data = await api(repoApi(suffix));
+      const list = Array.isArray(data) ? data : [data];
+      return list.sort((a, b) => {
+        if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+        return a.name.localeCompare(b.name, 'zh-CN', { numeric: true, sensitivity: 'base' });
+      });
+    }
+
+    async function loadEntries(path = state.path) {
+      if (!state.repo) return;
+      state.view = 'browser';
+      state.file = null;
+      state.dirty = false;
+      state.path = path;
+      renderRepoHeader();
+      showRepoPanel('browser');
+      renderBreadcrumbs();
+      els.fileHead.hidden = true;
+      els.fileList.innerHTML = `<div class="loading-row"><div><span class="spinner"></span><span>正在读取仓库内容…</span></div></div>`;
+      setBusy(true);
+      try {
+        state.entries = await fetchEntries(path);
+        renderEntries();
+      } catch (error) {
+        if (error.status === 404 && /empty/i.test(error.githubMessage || '')) {
+          state.entries = [];
+          renderEntries();
+        } else {
+          els.fileList.innerHTML = `<div class="empty-state"><div><div class="empty-state-icon">${icon('alert')}</div><h3>内容加载失败</h3><p>${escapeHtml(friendlyError(error))}</p><button class="btn" id="retryLoadBtn">重新加载</button></div></div>`;
+          $('retryLoadBtn').addEventListener('click', () => loadEntries(path));
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function renderBreadcrumbs() {
+      const parts = state.path ? state.path.split('/') : [];
+      let html = `<button class="breadcrumb ${!parts.length ? 'current' : ''}" data-path="">根目录</button>`;
+      parts.forEach((part, index) => {
+        const path = parts.slice(0, index + 1).join('/');
+        html += `<span class="breadcrumb-sep">/</span><button class="breadcrumb ${index === parts.length - 1 ? 'current' : ''}" data-path="${escapeHtml(path)}" title="${escapeHtml(part)}">${escapeHtml(part)}</button>`;
+      });
+      els.breadcrumbs.innerHTML = html;
+    }
+
+    els.breadcrumbs.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-path]');
+      if (!button || button.dataset.path === state.path) return;
+      if (guardUnsaved()) await loadEntries(button.dataset.path);
+    });
+
+    function renderEntries() {
+      if (!state.entries.length) {
+        els.fileHead.hidden = true;
+        els.fileList.innerHTML = `<div class="empty-state"><div><div class="empty-state-icon">${icon('folder')}</div><h3>${state.path ? '这个文件夹是空的' : '这里还没有文件'}</h3><p>上传本地文件，或新建一个文本文件。新建文件时输入包含斜杠的路径，即可同时创建目录。</p><button id="emptyNewFileBtn" class="btn btn-primary">${icon('file-plus')}新建文件</button></div></div>`;
+        $('emptyNewFileBtn').addEventListener('click', openNewFile);
+        return;
+      }
+      els.fileHead.hidden = false;
+      els.fileList.innerHTML = state.entries.map(entry => {
+        const isDir = entry.type === 'dir';
+        const typeLabel = isDir ? '文件夹' : entry.type === 'submodule' ? '子模块' : '文件';
+        return `<button class="file-row" data-path="${escapeHtml(entry.path)}" data-type="${escapeHtml(entry.type)}" title="${escapeHtml(entry.path)}">
+          <span class="file-name-cell"><span class="file-icon ${isDir ? 'dir' : ''}">${icon(isDir ? 'folder' : 'file')}</span><span class="file-name">${escapeHtml(entry.name)}</span></span>
+          <span class="file-meta">${isDir ? '—' : formatSize(entry.size)}</span><span class="file-meta">${typeLabel}</span>
+          <span class="file-row-action">${icon('chevron')}</span>
+        </button>`;
+      }).join('');
+    }
+
+    els.fileList.addEventListener('click', async (event) => {
+      const row = event.target.closest('[data-path]');
+      if (!row) return;
+      if (row.dataset.type === 'dir') {
+        await loadEntries(row.dataset.path);
+      } else if (row.dataset.type === 'file') {
+        await openFile(row.dataset.path);
+      } else {
+        toast('该条目不是普通文本文件，请在 GitHub 中查看。', 'info');
+      }
+    });
+
+    $('refreshFilesBtn').addEventListener('click', async () => {
+      if (!guardUnsaved()) return;
+      if (state.view === 'editor' && state.file && !state.file.isNew) await openFile(state.file.path, true);
+      else await loadEntries(state.path);
+    });
+
+    /* ===== 新建、读取与编辑文件 ===== */
+    function openNewFile() {
+      if (!state.repo || !guardUnsaved()) return;
+      const path = joinPath(state.path, 'untitled.md');
+      state.file = { path, sha: null, content: '', original: '', isNew: true, size: 0 };
+      state.view = 'editor';
+      state.dirty = false;
+      renderEditor();
+      setTimeout(() => { els.editorPath.focus(); els.editorPath.select(); }, 50);
+    }
+
+    async function openFile(path, force = false) {
+      if (!force && !guardUnsaved()) return;
+      setBusy(true);
+      try {
+        const data = await api(repoApi(`/contents/${encodePath(path)}?ref=${encodeURIComponent(state.branch || '')}`));
+        if (data.type !== 'file') throw new Error('该路径不是可编辑的普通文件。');
+        if (data.size > MAX_EDIT_SIZE || (!data.content && data.size > 0)) {
+          toast('文件超过 1 MB 或未返回内联内容，暂不支持在线编辑。请下载后在本地修改。', 'info', 6500);
+          return;
+        }
+        let content;
+        try {
+          content = decodeText(data.content);
+          if (content.includes('\u0000')) throw new Error('binary');
+        } catch {
+          toast('检测到二进制或非 UTF-8 编码文件，当前编辑器仅支持 UTF-8 文本。', 'info', 6000);
+          return;
+        }
+        state.file = { path: data.path, sha: data.sha, content, original: content, isNew: false, size: data.size };
+        state.path = dirname(data.path);
+        state.view = 'editor';
+        state.dirty = false;
+        renderEditor();
+      } catch (error) {
+        toast(friendlyError(error), 'error', 6500);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function renderEditor() {
+      const file = state.file;
+      if (!file) return;
+      showRepoPanel('editor');
+      els.editorPath.value = file.path;
+      els.editorPath.disabled = !file.isNew;
+      els.editor.value = file.content;
+      els.commitMessage.value = `${file.isNew ? 'Create' : 'Update'} ${basename(file.path)}`;
+      $('deleteFileBtn').hidden = file.isNew;
+      updateDirtyState(false);
+      updateEditorStats();
+      renderRepoHeader();
+      $('topbarCrumb').textContent = file.path;
+    }
+
+    function updateDirtyState(force) {
+      if (!state.file) return;
+      state.dirty = typeof force === 'boolean' ? force : els.editor.value !== state.file.original || (state.file.isNew && els.editorPath.value.trim() !== state.file.path);
+      els.saveState.textContent = state.dirty ? '有未保存修改' : '已保存';
+      els.saveState.classList.toggle('dirty', state.dirty);
+    }
+
+    function updateEditorStats() {
+      const text = els.editor.value;
+      $('lineCount').textContent = `${text ? text.split('\n').length : 1} 行`;
+      $('charCount').textContent = `${text.length} 字符`;
+    }
+
+    els.editor.addEventListener('input', () => { updateDirtyState(); updateEditorStats(); });
+    els.editorPath.addEventListener('input', () => updateDirtyState());
+    els.editor.addEventListener('keydown', (event) => {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        const start = els.editor.selectionStart;
+        const end = els.editor.selectionEnd;
+        els.editor.setRangeText('  ', start, end, 'end');
+        updateDirtyState(); updateEditorStats();
+      }
+    });
+
+    $('newFileBtn').addEventListener('click', openNewFile);
+    $('backToFilesBtn').addEventListener('click', async () => {
+      if (!guardUnsaved()) return;
+      await loadEntries(state.file ? dirname(state.file.path) : state.path);
+    });
+
+    $('saveFileBtn').addEventListener('click', saveFile);
+    document.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's' && state.view === 'editor' && !els.appView.hidden) {
+        event.preventDefault();
+        saveFile();
+      }
+    });
+
+    async function saveFile() {
+      const file = state.file;
+      if (!file || state.view !== 'editor' || $('saveFileBtn').disabled) return;
+      const path = file.isNew ? els.editorPath.value.trim() : file.path;
+      const invalid = validateFilePath(path);
+      if (invalid) { toast(invalid, 'error'); els.editorPath.focus(); return; }
+      if (!state.dirty && !file.isNew) { toast('内容没有变化，无需提交。', 'info'); return; }
+      if (file.isNew && state.entries.some(entry => entry.path === path)) {
+        toast('当前目录已存在同名文件，请修改文件名后再保存。', 'error');
+        return;
+      }
+      const content = els.editor.value;
+      const originalDefaultMessage = `${file.isNew ? 'Create' : 'Update'} ${basename(file.path)}`;
+      const enteredMessage = els.commitMessage.value.trim();
+      const message = !enteredMessage || (file.isNew && enteredMessage === originalDefaultMessage)
+        ? `${file.isNew ? 'Create' : 'Update'} ${basename(path)}`
+        : enteredMessage;
+      els.commitMessage.value = message;
+      const body = { message, content: encodeText(content) };
+      if (state.branch) body.branch = state.branch;
+      if (!file.isNew) body.sha = file.sha;
+      const button = $('saveFileBtn');
+      setButtonBusy(button, true, '正在提交');
+      try {
+        const result = await api(repoApi(`/contents/${encodePath(path)}`), { method: 'PUT', body });
+        const isNew = file.isNew;
+        state.file = { path, sha: result.content.sha, content, original: content, isNew: false, size: new TextEncoder().encode(content).length };
+        state.path = dirname(path);
+        state.dirty = false;
+        els.editorPath.value = path;
+        els.editorPath.disabled = true;
+        $('deleteFileBtn').hidden = false;
+        updateDirtyState(false);
+        renderRepoHeader();
+        toast(`${basename(path)} 已${isNew ? '创建' : '更新'}，提交 ${result.commit.sha.slice(0, 7)} 已完成。`);
+        try { state.entries = await fetchEntries(state.path); } catch { /* 文件已保存，列表稍后手动刷新即可 */ }
+        if (!state.branch) {
+          try {
+            state.repo = await api(repoApi());
+            state.branch = state.repo.default_branch || '';
+            renderRepoHeader();
+          } catch { /* 不影响保存结果 */ }
+        }
+      } catch (error) {
+        toast(friendlyError(error), 'error', 7000);
+      } finally {
+        setButtonBusy(button, false);
+      }
+    }
+
+    $('downloadFileBtn').addEventListener('click', () => {
+      if (!state.file) return;
+      const blob = new Blob([els.editor.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = basename(state.file.isNew ? els.editorPath.value.trim() : state.file.path);
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('已下载当前编辑器中的内容。', 'info');
+    });
+
+    $('deleteFileBtn').addEventListener('click', async () => {
+      const file = state.file;
+      if (!file || file.isNew) return;
+      if (state.dirty && !window.confirm('当前有未保存修改，仍要删除远程文件吗？')) return;
+      if (!window.confirm(`确定从 GitHub 删除“${file.path}”吗？\n此操作会创建一个删除提交，可通过仓库历史恢复。`)) return;
+      const button = $('deleteFileBtn');
+      setButtonBusy(button, true, '删除中');
+      const body = { message: `Delete ${file.path}`, sha: file.sha };
+      if (state.branch) body.branch = state.branch;
+      try {
+        await api(repoApi(`/contents/${encodePath(file.path)}`), { method: 'DELETE', body });
+        state.dirty = false;
+        toast(`${basename(file.path)} 已删除。`);
+        await loadEntries(dirname(file.path));
+      } catch (error) {
+        toast(friendlyError(error), 'error', 6500);
+      } finally {
+        setButtonBusy(button, false);
+      }
+    });
+
+    /* ===== 文件上传 ===== */
+    $('uploadBtn').addEventListener('click', () => els.fileInput.click());
+    els.fileInput.addEventListener('change', () => {
+      if (els.fileInput.files.length) processUploads([...els.fileInput.files]);
+      els.fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(type => els.dropZone.addEventListener(type, event => {
+      event.preventDefault();
+      if (!state.uploading) els.dropZone.classList.add('dragging');
+    }));
+    ['dragleave', 'drop'].forEach(type => els.dropZone.addEventListener(type, event => {
+      event.preventDefault();
+      els.dropZone.classList.remove('dragging');
+    }));
+    els.dropZone.addEventListener('drop', event => {
+      if (!state.uploading && event.dataTransfer.files.length) processUploads([...event.dataTransfer.files]);
+    });
+
+    function updateUploadProgress(completed, total, current = '') {
+      const percent = total ? Math.round(completed / total * 100) : 0;
+      $('uploadSummary').textContent = `${completed} / ${total} 个文件已处理`;
+      $('uploadPercent').textContent = `${percent}%`;
+      $('uploadProgress').style.width = `${percent}%`;
+      $('uploadCurrent').textContent = current || (completed === total ? '上传处理完成' : '等待文件');
+    }
+
+    function addUploadLog(name, success, message) {
+      const item = document.createElement('div');
+      item.className = `upload-log-item ${success ? 'success' : 'error'}`;
+      item.innerHTML = icon(success ? 'check' : 'alert');
+      const text = document.createElement('span');
+      text.textContent = `${name}：${message}`;
+      item.appendChild(text);
+      $('uploadLog').appendChild(item);
+      $('uploadLog').scrollTop = $('uploadLog').scrollHeight;
+    }
+
+    async function processUploads(files) {
+      if (!state.repo || state.uploading || !guardUnsaved()) return;
+      state.uploading = true;
+      $('uploadLog').innerHTML = '';
+      $('uploadSubtitle').textContent = `上传到 ${state.repo.full_name}/${state.path || ''}`;
+      $('uploadDoneBtn').disabled = true;
+      $('uploadCloseX').disabled = true;
+      els.uploadDialog.showModal();
+      updateUploadProgress(0, files.length, '准备上传…');
+      let completed = 0, succeeded = 0, failed = 0;
+      for (const file of files) {
+        const targetPath = joinPath(state.path, file.name);
+        try {
+          if (!file.name || validateFilePath(targetPath)) throw new Error(validateFilePath(targetPath) || '文件名无效');
+          if (file.size > MAX_UPLOAD_SIZE) throw new Error('超过 20 MB 单文件上限');
+          const collision = state.entries.find(entry => entry.path === targetPath);
+          if (collision && collision.type === 'dir') throw new Error('同名文件夹已存在');
+          let sha;
+          if (collision) {
+            if (!window.confirm(`“${file.name}”已存在，是否覆盖远程文件？`)) {
+              failed++;
+              addUploadLog(file.name, false, '已跳过，远程文件未改变');
+              continue;
+            }
+            sha = collision.sha;
+          }
+          $('uploadCurrent').textContent = `正在读取并上传 ${targetPath}`;
+          const buffer = await file.arrayBuffer();
+          const body = { message: `${sha ? 'Update' : 'Upload'} ${targetPath}`, content: base64FromBuffer(buffer) };
+          if (state.branch) body.branch = state.branch;
+          if (sha) body.sha = sha;
+          await api(repoApi(`/contents/${encodePath(targetPath)}`), { method: 'PUT', body });
+          succeeded++;
+          addUploadLog(file.name, true, sha ? '覆盖成功' : '上传成功');
+        } catch (error) {
+          failed++;
+          addUploadLog(file.name, false, friendlyError(error));
+        } finally {
+          completed++;
+          updateUploadProgress(completed, files.length, targetPath);
+        }
+      }
+      state.uploading = false;
+      $('uploadDoneBtn').disabled = false;
+      $('uploadCloseX').disabled = false;
+      $('uploadSubtitle').textContent = `完成：${succeeded} 个成功，${failed} 个失败或跳过`;
+      $('uploadCurrent').textContent = '可以关闭此窗口';
+      if (succeeded) {
+        try {
+          state.entries = await fetchEntries(state.path);
+          if (state.view === 'browser') renderEntries();
+          if (!state.branch) {
+            state.repo = await api(repoApi());
+            state.branch = state.repo.default_branch || '';
+            renderRepoHeader();
+          }
+        } catch (error) { toast(`文件已上传，但列表刷新失败：${friendlyError(error)}`, 'info'); }
+      }
+      toast(`上传处理完成：${succeeded} 个成功，${failed} 个失败或跳过。`, failed ? 'info' : 'success');
+    }
+
+    els.uploadDialog.addEventListener('cancel', event => {
+      if (state.uploading) event.preventDefault();
+    });
+
+    /* ===== 通用交互 ===== */
+    document.querySelectorAll('[data-close]').forEach(button => {
+      button.addEventListener('click', () => {
+        const dialog = $(button.dataset.close);
+        if (dialog && dialog.open) dialog.close();
+      });
+    });
+
+    document.querySelectorAll('dialog').forEach(dialog => {
+      dialog.addEventListener('click', event => {
+        if (event.target !== dialog || (dialog === els.uploadDialog && state.uploading)) return;
+        const rect = dialog.getBoundingClientRect();
+        const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+        if (!inside) dialog.close();
+      });
+    });
+
+    $('mobileMenuBtn').addEventListener('click', () => {
+      $('sidebar').classList.add('open');
+      $('sidebarBackdrop').hidden = false;
+    });
+    $('sidebarBackdrop').addEventListener('click', closeSidebar);
+
+    window.addEventListener('beforeunload', event => {
+      if (state.dirty) { event.preventDefault(); event.returnValue = ''; }
+    });
+  </script>
+</body>
+</html>
